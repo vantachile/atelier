@@ -1,0 +1,53 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { Divider } from '../components/ui/Divider';
+---
+
+<BaseLayout 
+  title="vantachile"
+  description="vantachile"
+>
+  <main class="pt-32 pb-24 px-8 md:px-16 min-h-screen bg-ivory">
+    <div class="max-w-[1200px] mx-auto">
+      <header class="mb-24 text-center">
+        <h1 class="font-display text-5xl md:text-7xl text-noir uppercase font-light tracking-widest mb-6">
+          The Atelier
+        </h1>
+        <p class="font-body text-sm text-stone max-w-2xl mx-auto leading-relaxed">
+          In the heart of Thessaloniki, vantachile is more than a fashion label. It is an architectural study of the human body.
+        </p>
+      </header>
+
+      <div class="w-full h-[60vh] md:h-[80vh] overflow-hidden mb-24 bg-smoke">
+        <img 
+          src="/assets/photo-1556905055-8f358a7a47b2.avif" 
+          alt="Inside the vantachile workshop"
+          class="w-full h-full object-cover grayscale opacity-80"
+        />
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-16 md:gap-24 mb-24">
+        <div>
+          <h2 class="font-display text-3xl uppercase tracking-widest text-noir font-light mb-8">Our Philosophy</h2>
+          <Divider className="mb-8" />
+          <p class="font-body text-sm text-noir leading-loose mb-6">
+            We see clothing as an extension of the body’s structure. Each piece begins as a spatial idea. We treat silk, linen and wool like concrete, glass or steel: pure materials that ask for respect and precision.
+          </p>
+          <p class="font-body text-sm text-noir leading-loose">
+            Our process is slow and deliberate. We leave short lived trends behind and look for timelessness in proportion, balance and restraint.
+          </p>
+        </div>
+        <div class="mt-8 md:mt-24">
+          <h2 class="font-display text-3xl uppercase tracking-widest text-noir font-light mb-8">Textile Craft</h2>
+          <Divider className="mb-8" />
+          <p class="font-body text-sm text-noir leading-loose mb-6">
+            All our garments are assembled by hand in Thessaloniki. We work closely with traditional European mills that share our care for quality and traceability.
+          </p>
+          <p class="font-body text-sm text-noir leading-loose">
+            A vantachile piece is made to pass its structure on to the next generation.
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+</BaseLayout>

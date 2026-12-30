@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { Divider } from '../components/ui/Divider';
+---
+
+<BaseLayout 
+  title="vantachile"
+  description="vantachile"
+>
+  <main class="pt-32 pb-24 px-8 md:px-16 min-h-screen bg-ivory">
+    <div class="max-w-[800px] mx-auto">
+      <header class="mb-16">
+        <h1 class="font-display text-4xl md:text-5xl text-noir uppercase font-light tracking-widest mb-6">
+          Garment Care
+        </h1>
+        <p class="font-body text-sm text-stone leading-relaxed">
+          How to look after the natural materials of vantachile.
+        </p>
+      </header>
+
+      <Divider className="mb-16" />
+
+      <article class="prose prose-stone max-w-none font-body text-sm text-noir leading-loose space-y-12">
+        <section>
+          <h2 class="font-display text-2xl uppercase tracking-widest font-light mb-6">Natural Silk</h2>
+          <p>
+            Silk is a strong natural protein fibre that is very sensitive to wet friction. We recommend dry cleaning only. Do not spray perfume on the garment, and iron inside out on low heat.
+          </p>
+        </section>
+
+        <section>
+          <h2 class="font-display text-2xl uppercase tracking-widest font-light mb-6">Wool and Cashmere</h2>
+          <p>
+            Coats and structured knitwear need rest between wears. Hang coats on wide wooden hangers to keep the shoulders. Dry clean at the end of the season before storing.
+          </p>
+        </section>
+
+        <section>
+          <h2 class="font-display text-2xl uppercase tracking-widest font-light mb-6">Organic Linen</h2>
+          <p>
+            Linen gains character with use. Hand wash in cold water with mild detergent, dry flat in the shade and iron slightly damp.
+          </p>
+        </section>
+      </article>
+    </div>
+  </main>
+</BaseLayout>

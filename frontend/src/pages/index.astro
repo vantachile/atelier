@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CreativeHero } from '../components/home/CreativeHero';
+import { HomeManifesto } from '../components/home/HomeManifesto';
+import { HomeFeatured } from '../components/home/HomeFeatured';
+
+const websiteSchema = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "url": "https://vantachile.github.io/",
+      "name": "vantachile",
+      "description": "vantachile"
+    }
+  ]
+});
+---
+
+<BaseLayout 
+  title="vantachile"
+  description="vantachile"
+  type="website"
+  schema={websiteSchema}
+>
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    href="/assets/photo-1469334031218-e382a71b716b.avif"
+    type="image/avif"
+  />
+  <main>
+    <CreativeHero client:load />
+    <HomeManifesto client:load />
+    <HomeFeatured client:load />
+  </main>
+</BaseLayout>

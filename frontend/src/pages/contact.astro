@@ -1,0 +1,137 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { Divider } from '../components/ui/Divider';
+import { Button } from '../components/ui/Button';
+---
+
+<BaseLayout 
+  title="vantachile"
+  description="vantachile"
+>
+  <main class="pt-32 pb-24 px-8 md:px-16 min-h-screen bg-ivory">
+    <div class="max-w-[800px] mx-auto">
+      <header class="mb-16 text-center">
+        <h1 class="font-display text-4xl md:text-5xl text-noir uppercase font-light tracking-widest mb-6">
+          Contact
+        </h1>
+        <p class="font-body text-sm text-stone leading-relaxed">
+          For questions about our collections, atelier visits or help with your order.
+        </p>
+      </header>
+
+      <Divider className="mb-16" />
+
+      <div id="form-success" class="hidden bg-[#F5F0EA] border border-gold text-noir p-6 mb-8 text-center font-body text-sm tracking-wide" role="status">
+        Press Send in Telegram to deliver your message.
+      </div>
+
+      <div id="form-error" class="hidden bg-[#F5F0EA] border border-[#A65B5B] text-noir p-6 mb-8 text-center font-body text-sm tracking-wide" role="alert">
+        There was a problem sending your message. Please try again later.
+      </div>
+
+      <a href="https://t.me/vantachile" class="inline-block mb-8 bg-noir text-white px-8 py-4 uppercase tracking-widest text-xs">Telegram</a>
+<form id="contact-form" class="flex flex-col gap-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div class="flex flex-col gap-2">
+            <label for="contact-name" class="font-body text-[10px] uppercase tracking-widest text-stone">Full name</label>
+            <input 
+              id="contact-name"
+              type="text"
+              name="name" 
+              required
+              autocomplete="name"
+              class="border-b-[0.5px] border-linen bg-transparent pb-2 font-body text-sm text-noir focus:outline-none focus:border-gold transition-colors rounded-none"
+            />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label for="contact-email" class="font-body text-[10px] uppercase tracking-widest text-stone">Email</label>
+            <input 
+              id="contact-email"
+              type="email"
+              name="email" 
+              required
+              autocomplete="email"
+              class="border-b-[0.5px] border-linen bg-transparent pb-2 font-body text-sm text-noir focus:outline-none focus:border-gold transition-colors rounded-none"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="contact-subject" class="font-body text-[10px] uppercase tracking-widest text-stone">Subject</label>
+          <input 
+            id="contact-subject"
+            type="text"
+            name="subject" 
+            required
+            class="border-b-[0.5px] border-linen bg-transparent pb-2 font-body text-sm text-noir focus:outline-none focus:border-gold transition-colors rounded-none"
+          />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="contact-message" class="font-body text-[10px] uppercase tracking-widest text-stone">Message</label>
+          <textarea 
+            id="contact-message"
+            name="message" 
+            required
+            rows={5}
+            class="border-b-[0.5px] border-linen bg-transparent pb-2 font-body text-sm text-noir focus:outline-none focus:border-gold transition-colors rounded-none resize-none"
+          ></textarea>
+        </div>
+
+        <div class="mt-8 text-center">
+          <Button type="submit" variant="primary">Send Message</Button>
+        </div>
+      </form>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  function initContactForm() {
+    const form = document.getElementById('contact-form') as HTMLFormElement;
+    const successMsg = document.getElementById('form-success');
+    const errorMsg = document.getElementById('form-error');
+    const submitBtn = form?.querySelector('button[type="submit"]') as HTMLButtonElement;
+    
+    if (!form || form.dataset.initialized === 'true') return;
+    form.dataset.initialized = 'true';
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Enviando...';
+      }
+
+      if (successMsg) successMsg.classList.add('hidden');
+      if (errorMsg) errorMsg.classList.add('hidden');
+
+      const formData = new FormData(form);
+      const payload = {
+        name: String(formData.get('name') ?? '').trim(),
+        email: String(formData.get('email') ?? '').trim(),
+        subject: String(formData.get('subject') ?? '').trim(),
+        message: String(formData.get('message') ?? '').trim(),
+      };
+
+      try {
+        window.location.assign('https://t.me/vantachile?text=' + encodeURIComponent(Object.values(payload).filter(Boolean).join('\n')));
+
+        
+      } catch {
+        if (errorMsg) {
+          errorMsg.classList.remove('hidden');
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Send Message';
+        }
+      }
+    });
+  }
+
+  document.addEventListener('astro:page-load', initContactForm);
+  initContactForm();
+</script>
