@@ -1,0 +1,210 @@
+name: Record previews
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install browser
+        run: |
+          pip install playwright==1.55.0 pillow==11.3.0
+          playwright install --with-deps chromium
+
+      - name: Record animations
+        run: |
+          python - <<'PY'
+          import base64, io, os, re, sys, time
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+          from playwright.sync_api import sync_playwright
+
+          SITE = os.environ.get("SITE", "https://vantachile.github.io/atelier/")
+          OUT = Path("assets/preview")
+          DESKTOP = {"width": 1280, "height": 720}
+          PHONE = {"width": 390, "height": 760}
+
+
+          def scroll(page, steps, pixels):
+              page.mouse.move(640, 360)
+              for _ in range(steps):
+                  page.mouse.wheel(0, pixels)
+                  page.wait_for_timeout(80)
+              page.wait_for_timeout(1500)
+
+
+          def intro(page):
+              page.wait_for_timeout(5500)
+
+
+          def home(page):
+              scroll(page, 75, 34)
+
+
+          def lookbook(page):
+              scroll(page, 90, 38)
+
+
+          def product(page):
+              page.wait_for_timeout(800)
+              page.get_by_role("button", name="S", exact=True).click()
+              page.wait_for_timeout(1000)
+              page.get_by_role("button", name="Add to cart").click()
+              page.wait_for_timeout(2500)
+
+
+          def menu(page):
+              page.wait_for_timeout(700)
+              page.click("#mobile-menu-btn")
+              page.wait_for_timeout(2000)
+              page.click("#mobile-close-btn")
+              page.wait_for_timeout(1200)
+
+
+          # file, path, action, screen, output width, width in README, title, caption
+          SCENES = [
+              ("01-intro", "", intro, DESKTOP, 960, "100%", "Intro",
+               "The hero image settles and the title rises into place"),
+              ("02-home", "", home, DESKTOP, 960, "100%", "Home story",
+               "The manifesto appears and the featured pieces drift on scroll"),
+              ("03-lookbook", "lookbook/", lookbook, DESKTOP, 960, "100%", "Lookbook",
+               "Vertical scrolling moves the campaigns sideways"),
+              ("04-product", "products/silk-georgette-dress/", product, DESKTOP, 960, "100%", "Product",
+               "Size selection and the cart drawer"),
+              ("05-menu", "", menu, PHONE, 390, "320", "Navigation",
+               "The full screen menu on narrow screens"),
+          ]
+
+
+          def record(browser, name, path, action, screen, width):
+              context = browser.new_context(viewport=screen)
+              try:
+                  page = context.new_page()
+                  page.set_default_timeout(20000)
+                  response = page.goto(SITE + path, wait_until="networkidle", timeout=60000)
+                  if response is None or response.status >= 400:
+                      raise RuntimeError(f"page did not open: {SITE + path}")
+                  page.wait_for_timeout(3000)
+
+                  frames = []
+                  cdp = context.new_cdp_session(page)
+
+                  def on_frame(event):
+                      frames.append((time.time(), base64.b64decode(event["data"])))
+                      cdp.send("Page.screencastFrameAck", {"sessionId": event["sessionId"]})
+
+                  cdp.on("Page.screencastFrame", on_frame)
+                  cdp.send("Page.startScreencast", {
+                      "format": "jpeg", "quality": 92,
+                      "maxWidth": screen["width"], "maxHeight": screen["height"],
+                  })
+                  if action is intro:
+                      page.reload(wait_until="commit")
+                  action(page)
+                  cdp.send("Page.stopScreencast")
+              finally:
+                  context.close()
+
+              if len(frames) < 2:
+                  raise RuntimeError("nothing moved on the page")
+
+              kept = [frames[0]]
+              for moment, data in frames[1:]:
+                  if moment - kept[-1][0] >= 0.08:
+                      kept.append((moment, data))
+                  else:  # keep the newest picture, so a quick change is not lost
+                      kept[-1] = (kept[-1][0], data)
+
+              images, durations = [], []
+              for index, (moment, data) in enumerate(kept):
+                  image = Image.open(io.BytesIO(data)).convert("RGB")
+                  if image.width > width:
+                      height = round(image.height * width / image.width)
+                      image = image.resize((width, height), Image.LANCZOS)
+                  images.append(image)
+                  last = index + 1 == len(kept)
+                  durations.append(1500 if last else max(int((kept[index + 1][0] - moment) * 1000), 20))
+
+              target = OUT / f"{name}.webp"
+              images[0].save(target, save_all=True, append_images=images[1:],
+                             duration=durations, loop=0, quality=72, method=4)
+              print(f"{target}: {len(images)} frames, {target.stat().st_size // 1024} KB")
+
+
+          def make_avatar():
+              target = Path("assets/vantachile-avatar.png")
+              if target.exists():
+                  return
+              size = 2048
+              image = Image.new("RGB", (size, size), "#03102D")
+              points = [(.22, .29), (.385, .29), (.50, .57), (.615, .29),
+                        (.78, .29), (.585, .73), (.415, .73)]
+              ImageDraw.Draw(image).polygon([(x * size, y * size) for x, y in points], fill="#2F8CFF")
+              image.resize((512, 512), Image.LANCZOS).save(target)
+
+
+          def update_readme(done):
+              readme = Path("README.md")
+              if not readme.exists():
+                  print("::warning::README.md not found, only the animations were saved")
+                  return
+              blocks = [
+                  f'<img src="./assets/preview/{name}.webp" width="{shown}" alt="{title}: {caption}" />\n\n'
+                  f'<sub><b>{title}</b> · {caption}</sub>'
+                  for name, shown, title, caption in done
+              ]
+              section = ('## Preview\n\n<div align="center">\n\n'
+                         + '\n\n<br />\n<br />\n\n'.join(blocks)
+                         + '\n\n[**Open the live atelier →**](https://vantachile.github.io/atelier/)\n\n</div>\n')
+              text, count = re.subn(r'## Preview\n.*?(?=\n---\n\n## Contents)', lambda m: section,
+                                    readme.read_text(encoding="utf-8"), count=1, flags=re.S)
+              if count:
+                  readme.write_text(text, encoding="utf-8")
+              else:
+                  print("::warning::Preview section not found in README.md")
+
+
+          OUT.mkdir(parents=True, exist_ok=True)
+          make_avatar()
+          done = []
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch()
+              for name, path, action, screen, width, shown, title, caption in SCENES:
+                  try:
+                      record(browser, name, path, action, screen, width)
+                      done.append((name, shown, title, caption))
+                  except Exception as error:
+                      print(f"::warning::{name} failed: {str(error).splitlines()[0]}")
+              browser.close()
+          if not done:
+              sys.exit("No animation was recorded")
+          update_readme(done)
+          PY
+
+      - name: Save to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets
+          if [ -f README.md ]; then git add README.md; fi
+          git diff --cached --quiet || git commit -m "Add animated previews"
+          git pull --rebase
+          git push
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier-previews
+          path: |
+            assets
+            README.md
