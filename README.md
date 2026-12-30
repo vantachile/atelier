@@ -47,14 +47,7 @@ A fashion atelier storefront built around editorial typography, slow scroll move
 <br />
 <br />
 
-<img src="./assets/preview/04-product.webp" width="100%" alt="Product: Size selection and the cart drawer" />
-
-<sub><b>Product</b> · Size selection and the cart drawer</sub>
-
-<br />
-<br />
-
-<img src="./assets/preview/05-menu.webp" width="100%" alt="Navigation: The full screen menu on narrow screens" />
+<img src="./assets/preview/05-menu.webp" width="320" alt="Navigation: The full screen menu on narrow screens" />
 
 <sub><b>Navigation</b> · The full screen menu on narrow screens</sub>
 
