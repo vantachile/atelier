@@ -16,7 +16,7 @@ A fashion atelier storefront built around editorial typography, slow scroll move
 
 <br />
 
-**A storefront with the pace of a lookbook, not the layout of a template.**
+**A storefront with the pace of a lookbook not the layout of a template.**
 
 </div>
 
