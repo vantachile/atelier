@@ -1,0 +1,204 @@
+import React, { useEffect, useState } from 'react';
+import { getOrder } from '../../lib/api/orders';
+import {
+  isValidOrderId,
+  isValidPaymentIntentId,
+  sanitizeImageUrl,
+} from '../../lib/security/sanitize';
+import type { Order } from '../../lib/types';
+
+function Skeleton({ className = '' }: { className?: string }) {
+  return (
+    <div
+      className={`bg-[#E8DDD0] animate-pulse rounded-none ${className}`}
+      aria-hidden="true"
+    />
+  );
+}
+
+export function OrderConfirmation() {
+  const [order, setOrder] = useState<Order | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [paymentRef, setPaymentRef] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const redirectStatus = params.get('redirect_status');
+    const paymentIntent = params.get('payment_intent');
+
+
+    if (redirectStatus && redirectStatus !== 'succeeded') {
+      window.location.href = '/checkout';
+      return;
+    }
+
+
+    if (paymentIntent && isValidPaymentIntentId(paymentIntent)) {
+      setPaymentRef('#FA-' + paymentIntent.slice(-8).toUpperCase());
+    } else {
+      setPaymentRef('#FA-' + Math.floor(Math.random() * 90000 + 10000));
+    }
+
+
+    const orderId = sessionStorage.getItem('vantachile_order_id');
+    if (!orderId || !isValidOrderId(orderId)) {
+      setLoading(false);
+      return;
+    }
+
+    getOrder(orderId)
+      .then((data) => {
+        setOrder(data);
+
+        sessionStorage.removeItem('vantachile_order_id');
+        sessionStorage.removeItem('vantachile_order_token');
+
+        try {
+          localStorage.removeItem('vantachile-cart');
+        } catch {}
+      })
+      .catch(() => {
+
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <div className="max-w-2xl mx-auto z-10 flex flex-col items-center w-full">
+
+      <svg
+        className="w-16 h-16 text-noir mb-8 flex-shrink-0"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          strokeLinecap="square"
+          strokeLinejoin="miter"
+          strokeWidth={1}
+          d="M5 13l4 4L19 7"
+        />
+      </svg>
+
+      <h1 className="font-display text-4xl md:text-5xl text-noir uppercase font-light tracking-widest mb-6 text-center">
+        Thank you for your order
+      </h1>
+
+      <p className="font-body text-sm md:text-base text-stone tracking-wider leading-relaxed mb-4 text-center">
+        We have received your order. You will get an email with shipping and tracking details.
+      </p>
+
+      <p className="font-body text-xs text-stone tracking-[0.2em] uppercase mb-10 text-center">
+        Order No:{' '}
+        <span className="text-noir font-medium">{paymentRef || '-'}</span>
+      </p>
+
+
+      {loading ? (
+        <div className="w-full border border-[#E8DDD0] bg-white p-8 mb-10 flex flex-col gap-4">
+          <Skeleton className="h-4 w-1/3 mb-2" />
+          <div className="flex gap-4">
+            <Skeleton className="w-16 h-20 flex-shrink-0" />
+            <div className="flex-1 flex flex-col gap-2 justify-center">
+              <Skeleton className="h-3 w-3/4" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+            <Skeleton className="h-3 w-12 self-center" />
+          </div>
+          <div className="border-t border-[#E8DDD0] pt-4 flex flex-col gap-2">
+            <Skeleton className="h-3 w-2/3" />
+            <Skeleton className="h-3 w-1/2" />
+            <Skeleton className="h-4 w-1/3 mt-1" />
+          </div>
+        </div>
+      ) : order ? (
+        <div className="w-full border border-[#E8DDD0] bg-white p-8 mb-10 text-left">
+          <h2 className="font-display text-lg uppercase tracking-widest text-noir mb-6">
+            Order Summary
+          </h2>
+
+
+          <div className="flex flex-col gap-5 mb-6">
+            {(order.items as any[]).map((item: any, i: number) => {
+              const safeImage = sanitizeImageUrl(item.image);
+              return (
+              <div key={i} className="flex gap-4 items-center">
+                <div className="w-14 aspect-[3/4] bg-smoke flex-shrink-0 overflow-hidden">
+                  {safeImage ? (
+                    <img
+                      src={safeImage}
+                      alt={item.productName}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-[#E8DDD0]" />
+                  )}
+                </div>
+                <div className="flex-1">
+                  <p className="font-display text-xs uppercase tracking-widest text-noir">
+                    {item.productName}
+                  </p>
+                  <p className="font-body text-xs text-stone tracking-wider mt-1">
+                    Size: {item.size} · Cantidad: {item.quantity}
+                  </p>
+                </div>
+                <p className="font-body text-sm text-noir text-right">
+                  ${(item.price * item.quantity).toFixed(2)}
+                </p>
+              </div>
+              );
+            })}
+          </div>
+
+
+          <div className="border-t border-[#E8DDD0] pt-5 flex flex-col gap-2 mb-5">
+            <div className="flex justify-between font-body text-sm text-stone tracking-wider">
+              <span>Subtotal</span>
+              <span className="text-noir">
+                ${(order.total - (order.shipping ?? 0)).toFixed(2)}
+              </span>
+            </div>
+            <div className="flex justify-between font-body text-sm text-stone tracking-wider">
+              <span>Shipping</span>
+              <span className="text-noir">
+                {order.shipping === 0
+                  ? 'Free'
+                  : `$${(order.shipping ?? 0).toFixed(2)}`}
+              </span>
+            </div>
+            <div className="flex justify-between font-body text-base tracking-widest uppercase border-t border-noir pt-3 mt-1">
+              <span className="text-noir font-medium">Total</span>
+              <span className="text-noir font-medium">
+                ${order.total.toFixed(2)}
+              </span>
+            </div>
+          </div>
+
+
+          <div className="border-t border-[#E8DDD0] pt-5">
+            <p className="font-body text-[10px] uppercase tracking-[0.2em] text-stone mb-2">
+              Shipping address
+            </p>
+            <p className="font-body text-sm text-noir leading-relaxed">
+              {order.shipping_name}
+              <br />
+              {order.shipping_address}
+              <br />
+              {order.shipping_zip} {order.shipping_city}
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+
+      <a
+        href="/"
+        className="inline-flex items-center justify-center h-14 px-12 bg-noir text-ivory font-body text-xs tracking-[0.2em] uppercase hover:bg-stone transition-colors duration-300"
+      >
+        Back to the Atelier
+      </a>
+    </div>
+  );
+}
