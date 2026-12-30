@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+Disallow: /api/
+Disallow: /checkout
+Disallow: /success
+Disallow: /cart
+Disallow: /wishlist
+Disallow: /login
+
+Sitemap: https://vantachile.github.io/sitemap-index.xml

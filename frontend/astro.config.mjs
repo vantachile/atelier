@@ -1,0 +1,96 @@
+import { defineConfig } from 'astro/config';
+import Critters from 'critters';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import react from '@astrojs/react';
+import tailwind from '@astrojs/tailwind';
+import sitemap from '@astrojs/sitemap';
+
+import { fileURLToPath } from 'node:url';
+
+function criticalCssIntegration() {
+  return {
+    name: 'critical-css',
+    hooks: {
+      'astro:build:done': async ({ dir }) => {
+        const clientPath = fileURLToPath(dir);
+        const critters = new Critters({
+          path: clientPath,
+          publicPath: (process.env.BASE_PATH || '') + '/',
+          preload: 'swap',
+          inlineFonts: false,
+          pruneSource: false,
+          logLevel: 'silent',
+        });
+
+        const htmlFiles = [];
+        const scanDir = (d) => {
+          for (const entry of fs.readdirSync(d)) {
+            const full = path.join(d, entry);
+            if (fs.statSync(full).isDirectory()) scanDir(full);
+            else if (entry.endsWith('.html')) htmlFiles.push(full);
+          }
+        };
+        scanDir(clientPath);
+
+        for (const file of htmlFiles) {
+          try {
+            const html = fs.readFileSync(file, 'utf-8');
+            const result = await critters.process(html);
+            fs.writeFileSync(file, result);
+          } catch (e) {
+            console.warn(`[critical-css] skipped ${file}: ${e.message}`);
+          }
+        }
+        console.log(`[critical-css] processed ${htmlFiles.length} HTML files`);
+      },
+    },
+  };
+}
+
+export default defineConfig({
+  output: 'static',
+  base: process.env.BASE_PATH || '/',
+  site: process.env.SITE_URL || 'https://vantachile.github.io',
+  integrations: [
+    react(),
+    tailwind(),
+    sitemap({
+      filter: (page) =>
+        !page.includes('/checkout') &&
+        !page.includes('/success') &&
+        !page.includes('/cart') &&
+        !page.includes('/wishlist') &&
+        !page.includes('/login') &&
+        !page.includes('/api/'),
+    }),
+    criticalCssIntegration(),
+  ],
+  vite: {
+    build: {
+      chunkSizeWarningLimit: 600,
+      modulePreload: {
+        polyfill: false,
+      },
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+              return 'vendor-react';
+            }
+            if (id.includes('@stripe/')) {
+              return 'vendor-stripe';
+            }
+            if (id.includes('node_modules/firebase')) {
+              return 'vendor-firebase';
+            }
+            if (id.includes('node_modules/gsap')) {
+              return 'vendor-gsap';
+            }
+          },
+        },
+      },
+    },
+  },
+});

@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Products: public read-only catalog; writes restricted to Admin SDK
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // User profiles and private subcollections: strict UID isolation
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /{document=**} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Wishlists: strict UID isolation with item schema validation
+    match /wishlists/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /items/{productId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().hasOnly(['addedAt'])
+          && request.resource.data.addedAt is string;
+      }
+    }
+
+    // Orders: created/updated exclusively by server Admin SDK (Stripe checkout/webhook);
+    // authenticated users may only read orders belonging to their UID
+    match /orders/{orderId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    // Contacts: written exclusively by server Admin SDK via /api/contact
+    match /contacts/{contactId} {
+      allow read, write: if false;
+    }
+
+    // Deny-by-default for all other collections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
